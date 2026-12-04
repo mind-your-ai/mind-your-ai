@@ -1,0 +1,40 @@
+[project]
+name = "mind-your-ai"
+version = "0.1.0"
+description = "Mind Your AI — Research-backed card decks and artwork pipeline on human-AI cognition"
+readme = "README.md"
+authors = [
+    { name = "Justin Weisz", email = "github@jweisz.org" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "google-genai>=3.3.0",
+    "pandas>=3.1.1",
+    "pillow>=13.0.0",
+    "python-dotenv>=1.2.4",
+    "rich>=15.0.0",
+    "tqdm>=4.70.1",
+]
+
+[project.scripts]
+myai = "myai:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "myai"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]

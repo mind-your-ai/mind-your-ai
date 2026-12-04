@@ -1,0 +1,21 @@
+Mind Your AI — Dual License Notice
+Copyright © 2026 Justin D. Weisz
+
+This repository uses two licenses depending on the type of file:
+
+1. Source Code & Build Tooling (Apache License 2.0)
+   All software source code, scripts, and build configuration in `src/`,
+   `mise.toml`, and `pyproject.toml` are licensed under the Apache License,
+   Version 2.0. See `LICENSE-CODE` for the full license text.
+
+2. Deck Content, Card Data, & Artwork (CC BY-NC-SA 4.0)
+   All card text, definitions, prompts, layout copy, illustrations, emblems,
+   and rendered deck assets under `decks/` are licensed under the Creative
+   Commons Attribution-NonCommercial-ShareAlike 4.0 International License
+   (CC BY-NC-SA 4.0). See `LICENSE-CONTENT` for details and full legal terms.
+
+3. Third-Party Bundled Assets
+   - Fonts in `assets/fonts/` (Old Standard TT and IM Fell English SC) are
+     licensed under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).
+   - Print layout templates in `assets/templates/` are provided by
+     The Game Crafter for print preparation and QA alignment.

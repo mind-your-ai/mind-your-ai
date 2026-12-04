@@ -1,0 +1,25 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Secrets & environment variables
+.env
+.env.*
+
+# macOS metadata
+.DS_Store
+
+# Reproducible rendered print assets & Print-and-Play PDFs (regenerate via `mise run render-cards`)
+decks/*/render/
+
+# Local-only raw Gemini generations, reference PDFs, and archived design explorations
+decks/*/local/
+decks/*/output/
+output/

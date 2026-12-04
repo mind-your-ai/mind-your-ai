@@ -1,0 +1,36 @@
+# Tuck box copy for Mind Your AI — Cognitive Agency
+# Rendered onto The Game Crafter 40-card Tarot Tuck Box template (2325 x 2025 px @ 300 dpi).
+# Supports *italic* markdown in paragraphs, bullets, and footer lines.
+# Series, title, and subtitle (used on the front cover, spines, and top flap)
+# are inherited from special-cards.yaml.
+
+front:
+  tagline_line_1: "38 Research-Backed Concepts"
+  tagline_line_2: "For Thinking with AI"
+
+back:
+  lead: "How to keep your mind in the age of AI"
+  paragraphs:
+    - >
+      AI is eager to think for you, and — if we are being honest — you are
+      occasionally tempted to let it.
+    - >
+      *Mind Your AI: Cognitive Agency* gathers thirty-eight research-backed
+      concepts from psychology, human-computer interaction, and AI,
+      naming the traps that erode human judgment
+      and the habits that keep you at the steering wheel.
+  inside_heading: "Inside the Box"
+  bullets:
+    - "*38 Concept Cards* with pen-and-ink art & peer-reviewed citations."
+    - "*2 Guide Cards* for solo practice & team design critiques."
+    - "*7 Categories* covering *Reliance on AI*, *Human Cognition*, *Mitigations*, and more."
+    - "*Tarot Size* (2.75″ × 4.75″) for bold art & easy tabletop sharing."
+  footer_url: "*mind-your-ai.github.io*"
+  footer_copyright: "© 2026 Justin D. Weisz  •  CC BY-NC-SA 4.0"
+
+tuck_tongue:
+  message: "Still thinking for yourself? Good."
+
+bottom:
+  specs: "40 Tarot Cards  •  CC BY-NC-SA 4.0"
+  url: "mind-your-ai.github.io"

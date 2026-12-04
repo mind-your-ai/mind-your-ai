@@ -1,0 +1,122 @@
+# Non-concept cards for Mind Your AI — Cognitive Agency
+# Tracked separately from myai-cognitive-agency-v19.csv because these cards
+# use distinct layouts and custom double-sided backs.
+# Total deck size: 38 concept cards + 2 double-sided special cards = 40 cards
+# (4 exact Tarot sheets @ 10/sheet; fits The Game Crafter 40-card Tarot Tuck Box).
+
+deck:
+  slug: vol1-cognitive-agency
+  series: Mind Your AI
+  title: Cognitive Agency
+  subtitle: "Some Thinking Required"
+  concept_card_count: 38
+  total_card_count: 40
+  card_size: tarot            # 2.75" x 4.75" finished (900 x 1500 px @ 300 dpi w/ 1/8" bleed)
+  box: tgc-tarot-tuck-40
+  theme:
+    background_name: Deep Oxblood
+    background_hex: "#5e1e17"
+    ink_hex: "#efe5ce"
+    ink_muted_hex: "#d4c4a8"
+    accent_hex: "#deba76"
+
+cards:
+  - id: overview-colophon
+    type: double-sided
+    quantity: 1
+    status: approved
+    front:
+      layout: overview
+      kicker: "About This Deck"
+      title: "Cognitive Agency"
+      subtitle: "Some Thinking Required"
+      sections:
+        - heading: "The Problem"
+          body: >
+            AI is eager to think for you, and — if we are being honest — you are
+            occasionally tempted to let it. Researchers call that habit
+            *cognitive surrender.*
+        - heading: "What’s at Stake"
+          body: >
+            Your cognitive agency: the stubbornly human habit of questioning,
+            judging, and creating for yourself.
+        - heading: "This Deck"
+          body: >
+            Thirty-eight research-backed concepts to help you spot the traps,
+            name the habits, and keep the steering wheel. *(No AI was asked
+            to decide whether you need it.)*
+      footer: "*Mind Your AI*  •  Cognitive Agency  •  *Some thinking required*"
+    back:
+      layout: colophon
+      kicker: "Colophon & Credits"
+      title: "Cognitive Agency"
+      subtitle: "Some Thinking Required"
+      sections:
+        - heading: "Created By"
+          body: "Justin D. Weisz, Ph.D."
+        - heading: "Sources & References"
+          body: >
+            Grounded in peer-reviewed research across psychology,
+            human-computer interaction, and AI. Full bibliography and DOIs
+            at *mind-your-ai.github.io*.
+        - heading: "How This Deck Was Made"
+          body: >
+            Created with AI assistance across the illustrations, design, and
+            copy under strict, occasionally exasperated human oversight with
+            multiple rounds of iteration, scrutiny, and revision. *No AI was
+            allowed near the steering wheel.*
+        - heading: "Typography"
+          body: >
+            Set in *Old Standard TT* and *IM Fell English SC* under the
+            SIL Open Font License.
+      footer: "© 2026 Justin D. Weisz  •  CC BY-NC-SA 4.0"
+
+  - id: how-to-use
+    type: double-sided
+    quantity: 1
+    status: approved
+    front:
+      layout: how-to-use-solo
+      kicker: "How to Use This Deck"
+      title: "Solo Practice"
+      subtitle: "Three ways to keep your habits visible"
+      sections:
+        - heading: "1. Random Check-In (2 min)"
+          body: >
+            Draw a card at random and hold it up against your recent AI use:
+            where has this pattern shown up in your work, or how might this
+            practice sharpen your thinking today?
+        - heading: "2. Pre-Prompt Warm-Up (5 min)"
+          body: >
+            Before a high-stakes task, pull one *Mitigation* card and commit
+            to trying it before accepting the AI’s first fluent answer.
+        - heading: "3. Project Post-Mortem (10 min)"
+          body: >
+            After finishing an AI-assisted project, scan the deck and pull
+            two or three cards that played out along the way. Notice which
+            habits helped and which ones quietly took over.
+      footer: "*Mind Your AI*  •  Cognitive Agency"
+    back:
+      layout: how-to-use-teams
+      kicker: "How to Use This Deck"
+      title: "Teams & Workshops"
+      subtitle: "Three ways to think together"
+      sections:
+        - heading: "1. Workflow Red-Team (15 min)"
+          body: >
+            Sketch a real team AI workflow on a board. Deal three random
+            *Reliance on AI*, *Phenomenon*, *Contributing Factor*, or
+            *Long-term Consequence* cards; discuss where each risk could creep
+            in, then pick a *Mitigation* card to guard against it.
+        - heading: "2. Design Critique Lens (15 min)"
+          body: >
+            Reviewing an AI feature, prompt flow, or policy? Deal each reviewer
+            two cards as their critique lens and surface blind spots together.
+        - heading: "3. Team Check-In & Norms (20 min)"
+          body: >
+            Spread the *Reliance on AI*, *Phenomenon*, *Contributing Factor*,
+            and *Long-term Consequence* cards face-up. Each person picks one or
+            two patterns they have noticed in their own work lately, then the
+            group chooses one *Human Cognition* skill to protect and two
+            *Mitigation* cards as team norms.
+      footer: "*Mind Your AI*  •  Cognitive Agency"

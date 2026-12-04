@@ -1,0 +1,62 @@
+[env]
+_.file = ".env"
+
+[tasks.decks]
+description = "List available Mind Your AI decks and their artwork/prompt status"
+run = "uv run myai decks"
+
+[tasks."build-prompts"]
+description = "Sync decks/<deck>/data/artwork-prompts.csv (auto-fill version, protagonist, demographics, generated status, and prompt)"
+run = "uv run myai build-prompts"
+
+[tasks."add-prompt"]
+description = "Append a new prompt variant row to artwork-prompts.csv (pass -- --card <slug> --scene '<text>')"
+run = "uv run myai add-prompt"
+
+[tasks."copy-candidates"]
+description = "Copy candidate (or --selected-only) artwork PNGs from local/raw-generations/ into artwork/"
+run = "uv run myai copy-candidates"
+
+[tasks."render-cards"]
+description = "Render TGC upload assets, Print & Play PDFs, and QA previews into decks/<deck>/render/"
+run = "uv run myai render-cards"
+
+[tasks.submit]
+description = "Submit missing card artwork at 2K print resolution using Nano Banana 2 (gemini-3.1-flash-image-preview)"
+run = "uv run myai submit --model gemini-3.1-flash-image-preview --image-size 2K"
+
+[tasks."submit:pro"]
+description = "Submit missing card artwork at 2K print resolution using Nano Banana Pro (gemini-3-pro-image-preview)"
+run = "uv run myai submit --model gemini-3-pro-image-preview --image-size 2K"
+
+[tasks."submit:dry-run"]
+description = "Audit missing card artwork and preview what would be submitted without calling the API"
+run = "uv run myai submit --dry-run"
+
+[tasks."test:batch"]
+description = "Submit a single image (appropriate-reliance v1) to the Batch API to test the batch pipeline"
+run = "uv run myai submit --only-cards appropriate-reliance --variants 1"
+
+[tasks."test:sync"]
+description = "Generate a single image (appropriate-reliance v1) synchronously for immediate visual inspection"
+run = "uv run myai sync --only-cards appropriate-reliance --variants 1"
+
+[tasks.status]
+description = "Check status of Gemini Batch API jobs and download completed PNGs to local/raw-generations/"
+run = "uv run myai status"
+
+[tasks.monitor]
+description = "Watch active Gemini Batch API jobs with a live progress bar and download PNGs when finished"
+run = "uv run myai monitor"
+
+[tasks.sync]
+description = "Generate missing card artwork synchronously one-by-one with a progress bar"
+run = "uv run myai sync"
+
+[tasks.models]
+description = "List image generation models available on your Gemini API key"
+run = "uv run myai models"
+
+[tasks.lint]
+description = "Lint and check formatting across src/ with ruff"
+run = "uv run ruff check src/ && uv run ruff format --check src/"
