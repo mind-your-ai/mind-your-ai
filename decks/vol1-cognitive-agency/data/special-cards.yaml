@@ -9,6 +9,7 @@ deck:
   series: Mind Your AI
   title: Cognitive Agency
   subtitle: "Some Thinking Required"
+  revision: "Rev. 1.0"
   concept_card_count: 38
   total_card_count: 40
   card_size: tarot            # 2.75" x 4.75" finished (900 x 1500 px @ 300 dpi w/ 1/8" bleed)
@@ -69,7 +70,7 @@ cards:
           body: >
             Set in *Old Standard TT* and *IM Fell English SC* under the
             SIL Open Font License.
-      footer: "© 2026 Justin D. Weisz  •  CC BY-NC-SA 4.0"
+      footer: "© 2026 Justin D. Weisz  •  CC BY-NC-SA 4.0  •  {revision}"
 
   - id: how-to-use
     type: double-sided

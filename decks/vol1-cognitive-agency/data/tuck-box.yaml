@@ -25,12 +25,12 @@ back:
     - "*2 Guide Cards* for solo practice & team design critiques."
     - "*7 Categories* covering *Reliance on AI*, *Human Cognition*, *Mitigations*, and more."
     - "*Tarot Size* (2.75″ × 4.75″) for bold art & easy tabletop sharing."
-  footer_url: "*mind-your-ai.github.io*"
+  footer_url: "*mind-your-ai.github.io*  •  {revision}"
   footer_copyright: "© 2026 Justin D. Weisz  •  CC BY-NC-SA 4.0"
 
 tuck_tongue:
   message: "Still thinking for yourself? Good."
 
 bottom:
-  specs: "40 Tarot Cards  •  CC BY-NC-SA 4.0"
+  specs: "40 Tarot Cards  •  {revision}  •  CC BY-NC-SA 4.0"
   url: "mind-your-ai.github.io"

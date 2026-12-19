@@ -631,6 +631,18 @@ def render_concept_card(
     return img, issues
 
 
+def _format_revision(text: str, revision: str) -> str:
+    """Substitute `{revision}` tokens cleanly, collapsing separator bullets if revision is empty."""
+    if "{revision}" not in text:
+        return text
+    if revision:
+        return text.replace("{revision}", revision)
+    cleaned = re.sub(r"\s*•\s*\{revision\}\s*•\s*", "  •  ", text)
+    cleaned = re.sub(r"\s*•\s*\{revision\}", "", cleaned)
+    cleaned = re.sub(r"\{revision\}\s*•\s*", "", cleaned)
+    return cleaned.replace("{revision}", "").strip()
+
+
 def render_special_side(
     side_data: dict,
     fonts_dir: Path,
@@ -641,6 +653,7 @@ def render_special_side(
     footer_size: int = 24,
     guides: bool = False,
     theme: DeckTheme = DEFAULT_THEME,
+    revision: str = "",
 ) -> tuple[Image.Image, list[CardCheckIssue]]:
     """Render one face of a special themed Tarot card."""
     issues: list[CardCheckIssue] = []
@@ -690,7 +703,8 @@ def render_special_side(
         )
 
     draw.line([(x0, footer_rule_y), (TAROT_W - x0, footer_rule_y)], fill=theme.grid_major, width=2)
-    flines = _wrap_rich_runs(_parse_italic_markdown(side_data.get("footer", "")), f_foot, f_foot_it, max_w)
+    footer_text = _format_revision(side_data.get("footer", ""), revision)
+    flines = _wrap_rich_runs(_parse_italic_markdown(footer_text), f_foot, f_foot_it, max_w)
     if len(flines) > 1:
         issues.append(CardCheckIssue(label, f"Footer wrapped to {len(flines)} lines"))
     _draw_rich_lines(draw, flines, x0, 1378, 34, f_foot, f_foot_it, theme.ink_muted)
@@ -830,6 +844,7 @@ def render_tuck_box(
     concept_count: int = 38,
     box_copy: dict[str, dict] | None = None,
     theme: DeckTheme = DEFAULT_THEME,
+    revision: str = "",
 ) -> list[Path]:
     """Render TGC 40-card Tarot Tuck Box print file (2325x2025 @ 300 dpi) plus QA overlay, panels, and showcase."""
     tgc_print_path.parent.mkdir(parents=True, exist_ok=True)
@@ -988,7 +1003,7 @@ def render_tuck_box(
             f"  [yellow]WARN[/yellow] Tuck Box Back: bullets reached y={ry - 14:.0f} (footer rule at {foot_rule_y})"
         )
     draw.line([(x0, foot_rule_y), (BOX_FW - x0, foot_rule_y)], fill=theme.grid_major, width=2)
-    f1 = back_copy.get("footer_url", "")
+    f1 = _format_revision(back_copy.get("footer_url", ""), revision)
     if f1:
         _draw_rich_lines(
             draw,
@@ -1000,7 +1015,7 @@ def render_tuck_box(
             f_foot_it,
             theme.accent,
         )
-    f2 = back_copy.get("footer_copyright", "")
+    f2 = _format_revision(back_copy.get("footer_copyright", ""), revision)
     if f2:
         _draw_rich_lines(
             draw,
@@ -1110,7 +1125,12 @@ def render_tuck_box(
     bd.rounded_rectangle([50, 42, BOX_FW - 50, BOX_TH - 42], radius=6, outline=theme.ink_muted, width=1)
     f_sc_b = ImageFont.truetype(str(fonts_dir / "IMFellEnglishSC-Regular.ttf"), 21)
     f_it_b = ImageFont.truetype(str(fonts_dir / "OldStandardTT-Italic.ttf"), 25)
-    bottom_specs = bottom_copy.get("specs", f"{concept_count + 2} TAROT CARDS  •  CC BY-NC-SA 4.0").upper()
+    default_bottom = (
+        f"{concept_count + 2} TAROT CARDS  •  {revision}  •  CC BY-NC-SA 4.0"
+        if revision
+        else f"{concept_count + 2} TAROT CARDS  •  CC BY-NC-SA 4.0"
+    )
+    bottom_specs = _format_revision(bottom_copy.get("specs", default_bottom), revision).upper()
     _draw_spaced_centered(bd, bottom_specs, BOX_FW // 2, 56, f_sc_b, theme.ink_muted, tracking=3)
     url = bottom_copy.get("url", "")
     if url:
@@ -1263,6 +1283,7 @@ def _render_print_and_play_pdfs(
     slug: str,
     series: str = "Mind Your AI",
     title: str = "Cognitive Agency",
+    revision: str = "",
     shared_back_path: Path | None = None,
 ) -> list[Path]:
     """Generate 300 DPI home-printable Print & Play PDFs in US Letter and A4 (duplex + fronts-only).
@@ -1337,6 +1358,8 @@ def _render_print_and_play_pdfs(
     has_backs = any(b is not None for _, b in card_pairs)
     outputs: list[Path] = []
 
+    deck_header = f"{series}: {title} ({revision})" if revision else f"{series}: {title}"
+
     for size_slug, size_label, page_w, page_h in paper_specs:
         margin_x = (page_w - grid_w) // 2
         margin_y = (page_h - grid_h) // 2
@@ -1355,7 +1378,7 @@ def _render_print_and_play_pdfs(
                 page.paste(_load_tile(fpath), (bx, by))
                 _draw_crop_marks(pdraw, bx, by)
             slbl = (
-                f"{series}: {title}  •  {size_label}  •  Sheet {s_idx + 1} of {n_single_sheets} "
+                f"{deck_header}  •  {size_label}  •  Sheet {s_idx + 1} of {n_single_sheets} "
                 "(Single-Sided)  •  Print at 100% / Actual Size"
             )
             pdraw.text(((page_w - f_foot.getlength(slbl)) / 2, footer_y), slbl, font=f_foot, fill=foot_col)
@@ -1387,7 +1410,7 @@ def _render_print_and_play_pdfs(
                     front_page.paste(_load_tile(fpath), (bx, by))
                     _draw_crop_marks(fdraw, bx, by)
                 flbl = (
-                    f"{series}: {title}  •  {size_label}  •  Sheet {s_idx + 1} of {n_duplex_sheets} (Front)  •  "
+                    f"{deck_header}  •  {size_label}  •  Sheet {s_idx + 1} of {n_duplex_sheets} (Front)  •  "
                     "Print at 100% / Actual Size  •  Duplex: Flip on Long Edge"
                 )
                 fdraw.text(
@@ -1406,7 +1429,7 @@ def _render_print_and_play_pdfs(
                     by = margin_y + r * (tile_h + gutter_y)
                     back_page.paste(_load_tile(bpath), (bx, by))
                 blbl = (
-                    f"{series}: {title}  •  {size_label}  •  Sheet {s_idx + 1} of {n_duplex_sheets} "
+                    f"{deck_header}  •  {size_label}  •  Sheet {s_idx + 1} of {n_duplex_sheets} "
                     "(Back — Mirrored for Long-Edge Duplex)"
                 )
                 bdraw.text(
@@ -1822,6 +1845,7 @@ def render_deck(
             proof_items.append((f"#{row['card_number']} {row['term']}", out_path))
             progress.advance(task)
 
+    revision = deck_meta.get("revision", "")
     special_count = 0
     special_rendered: dict[str, Path] = {}
     if special_cards and not only_cards:
@@ -1841,7 +1865,9 @@ def render_deck(
                 fname = f"{next_num:02d}-{layout}-{side_key}.png"
                 plabel = f"Card {next_num:02d} · {sdata.get('title', layout)}"
                 kw = presets.get(layout, {})
-                im, issues = render_special_side(sdata, fonts_dir=fonts_dir, guides=guides, theme=theme, **kw)
+                im, issues = render_special_side(
+                    sdata, fonts_dir=fonts_dir, guides=guides, theme=theme, revision=revision, **kw
+                )
                 all_issues.extend(issues)
                 out_path = cards_dir / fname
                 im.save(out_path, dpi=DPI)
@@ -1884,6 +1910,7 @@ def render_deck(
             concept_count=len(rows),
             box_copy=box_copy,
             theme=theme,
+            revision=revision,
         )
 
     pnp_paths: list[Path] = []
@@ -1899,6 +1926,7 @@ def render_deck(
             slug=deck_meta.get("slug", deck_root.name),
             series=series,
             title=title,
+            revision=revision,
             shared_back_path=back_path,
         )
 
