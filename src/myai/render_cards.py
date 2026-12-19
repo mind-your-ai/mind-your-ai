@@ -240,10 +240,17 @@ def _draw_rich_lines(
     font_reg: ImageFont.FreeTypeFont,
     font_it: ImageFont.FreeTypeFont,
     fill: tuple[int, int, int],
+    center_x: float | None = None,
 ) -> float:
     space_w = font_reg.getlength(" ")
     for line in lines:
-        cx = x
+        if center_x is not None:
+            line_w = sum(
+                (font_it if is_it else font_reg).getlength(txt) for cl in line for txt, is_it in cl
+            ) + space_w * max(0, len(line) - 1)
+            cx = center_x - line_w / 2
+        else:
+            cx = x
         for idx, cl in enumerate(line):
             for txt, is_it in cl:
                 f = font_it if is_it else font_reg
@@ -997,7 +1004,7 @@ def render_tuck_box(
         )
         ry += 14
 
-    foot_rule_y = 1232
+    foot_rule_y = 1266
     if ry - 14 > foot_rule_y - 16:
         console.print(
             f"  [yellow]WARN[/yellow] Tuck Box Back: bullets reached y={ry - 14:.0f} (footer rule at {foot_rule_y})"
@@ -1014,6 +1021,7 @@ def render_tuck_box(
             f_foot,
             f_foot_it,
             theme.accent,
+            center_x=cx,
         )
     f2 = _format_revision(back_copy.get("footer_copyright", ""), revision)
     if f2:
@@ -1026,6 +1034,7 @@ def render_tuck_box(
             f_foot,
             f_foot_it,
             theme.ink_muted,
+            center_x=cx,
         )
     back = Image.alpha_composite(
         _make_grid_bg(BOX_FW, BOX_FH, theme.bg, theme.grid_minor, theme.grid_major).convert("RGBA"),
