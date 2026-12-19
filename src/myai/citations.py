@@ -205,8 +205,10 @@ def decode_latex(text: str) -> str:
     # 5. Strip remaining protective BibTeX braces
     s = s.replace("{", "").replace("}", "")
 
-    # Normalize straight apostrophes inside words/contractions to curly typographic apostrophes
+    # Normalize straight apostrophes (contractions, plural possessives, abbreviated years) to curly `’`
     s = re.sub(r"(?<=[A-Za-z0-9])'(?=[A-Za-z0-9])", "’", s)
+    s = re.sub(r"(?<=[A-Za-z])'(?=\s|[.,;:?!)]|$)", "’", s)
+    s = re.sub(r"(?<=\s)'(?=\d{2}\b)", "’", s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
 
@@ -635,11 +637,8 @@ def _format_acm(entry: BibEntry, *, compact: bool) -> str:
                 vol_parts.append(f"Article {articleno}")
             if vol_parts:
                 v_str += " " + ", ".join(vol_parts)
-            if my and (volume or number or articleno):
+            if my and not compact and (volume or number or articleno):
                 v_str += f" ({my})"
-            elif year and not (volume or number or articleno):
-                # Preprint encoded as @article (e.g., `arXiv preprint arXiv:...`)
-                pass
             venue_bits.append(v_str)
 
             # Pages or page count after `(Month Year)`

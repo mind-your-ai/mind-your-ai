@@ -629,11 +629,19 @@ def render_concept_card(
     def_bottom = def_top + len(d_lines) * def_line_h
 
     # Citation (bottom-anchored at fixed margin y=1404, flowing UPWARD; hairline sits 22 px above)
+    # If an unusually long paper title pushes the citation past 5 lines at 29 pt, gently step down to 26 pt
+    # so venue names stay full and definition spacing stays generous.
     cit_str = citation_text if citation_text is not None else row["citation"]
-    c_lines = _wrap_rich_runs(_parse_italic_markdown(cit_str), f_cit, f_cit_it, max_w)
+    cit_runs = _parse_italic_markdown(cit_str)
+    cit_line_h = 37
+    c_lines = _wrap_rich_runs(cit_runs, f_cit, f_cit_it, max_w)
+    if len(c_lines) > 5:
+        f_cit = ImageFont.truetype(str(fonts_dir / "OldStandardTT-Regular.ttf"), 26)
+        f_cit_it = ImageFont.truetype(str(fonts_dir / "OldStandardTT-Italic.ttf"), 26)
+        cit_line_h = 34
+        c_lines = _wrap_rich_runs(cit_runs, f_cit, f_cit_it, max_w)
     if len(c_lines) > 5:
         issues.append(CardCheckIssue(label, f"Citation wrapped to {len(c_lines)} lines (max 5)"))
-    cit_line_h = 37
     cit_bottom = 1404  # Matches 96-98 px bottom margin of special cards (safely inside 1425 safe zone)
     cit_top = cit_bottom - len(c_lines) * cit_line_h
     hairline_y = cit_top - 22
