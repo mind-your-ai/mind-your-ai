@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import csv
 import datetime as dt
 import io
 import json
@@ -55,7 +56,13 @@ from myai.build_prompts import (
     resolve_deck_paths,
     sync_and_rebuild_artwork_prompts,
 )
-from myai.render_cards import render_deck
+from myai.citations import (
+    load_bibtex,
+    resolve_card_citation,
+    resolve_full_citation,
+    validate_deck_citations,
+)
+from myai.render_cards import export_site_deck, find_latest_cards_csv, render_deck
 
 console = Console()
 
@@ -1366,6 +1373,72 @@ def cmd_render_cards(args: argparse.Namespace) -> None:
     )
 
 
+def cmd_check_citations(args: argparse.Namespace) -> None:
+    """Validate `references.bib` against the deck CSV and preview compact & full ACM citations."""
+    paths = resolve_deck_paths(args.deck)
+    csv_path = Path(args.cards_csv) if args.cards_csv else find_latest_cards_csv(paths.data_dir)
+    bib_path = paths.data_dir / "references.bib"
+
+    with csv_path.open("r", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+
+    if not bib_path.exists():
+        console.print(f"[yellow]No BibTeX file found at {bib_path}[/yellow]")
+        console.print("Create that file using the `citation_key` values listed in the CSV, then re-run.")
+        table = Table(title=f"Expected BibTeX Keys ({csv_path.name})")
+        table.add_column("#", style="dim", width=4)
+        table.add_column("Card", style="bold")
+        table.add_column("citation_key", style="cyan")
+        table.add_column("DOI", style="dim")
+        for r in rows:
+            table.add_row(r["card_number"], r["term"], r.get("citation_key", ""), r.get("doi", ""))
+        console.print(table)
+        sys.exit(1)
+
+    bib_entries = load_bibtex(bib_path)
+    issues = validate_deck_citations(rows, bib_entries)
+
+    table = Table(title=f"ACM Citations Preview — {paths.root.name} ({len(bib_entries)} BibTeX entries)")
+    table.add_column("#", style="dim", width=3)
+    table.add_column("Card / Key", style="bold", width=26)
+    table.add_column("Card Footer (Compact ACM)", ratio=1)
+    if args.full:
+        table.add_column("Website (Full ACM)", ratio=1)
+
+    for r in rows:
+        card_cit = resolve_card_citation(r, bib_entries)
+        full_cit, _ = resolve_full_citation(r, bib_entries)
+        key = r.get("citation_key", "")
+        cell_label = f"{r['term']}\n[cyan]{key}[/cyan]"
+        if args.full:
+            table.add_row(r["card_number"], cell_label, card_cit, full_cit)
+        else:
+            table.add_row(r["card_number"], cell_label, card_cit)
+
+    console.print(table)
+    if issues:
+        console.print(f"\n[yellow]Found {len(issues)} citation issue(s):[/yellow]")
+        for issue in issues:
+            console.print(f"  [yellow]WARN[/yellow] {issue.label}: {issue.message}")
+        sys.exit(1)
+    console.print(f"\n[green]All {len(rows)} cards matched cleanly against {bib_path.name}![/green]")
+
+
+def cmd_export_site(args: argparse.Namespace) -> None:
+    """Export deck JSON, references.bib, and web artwork into the companion website repo."""
+    paths = resolve_deck_paths(args.deck)
+    cards_csv = Path(args.cards_csv) if args.cards_csv else None
+    site_dir = Path(args.site_dir).expanduser().resolve()
+    if not site_dir.exists():
+        raise SystemExit(f"Website directory does not exist: {site_dir}")
+    export_site_deck(
+        deck_root=paths.root,
+        site_dir=site_dir,
+        cards_csv=cards_csv,
+        refresh_assets=args.refresh_assets,
+    )
+
+
 def resolve_target_deck(explicit_deck: str | None, decks_dir: Path = DECKS_DIR) -> str:
     """Resolve the target deck from --deck, $MYAI_DECK, or sole deck under `decks/`.
 
@@ -1780,6 +1853,47 @@ def build_parser() -> argparse.ArgumentParser:
         help="Skip generating The Game Crafter shop graphics (backdrop, logo, shop ad, action shot).",
     )
     p_render.set_defaults(func=cmd_render_cards)
+
+    # 10. check-citations
+    p_check_cit = subparsers.add_parser(
+        "check-citations",
+        help="Validate decks/<deck>/data/references.bib against the deck CSV and preview ACM citations.",
+    )
+    add_deck_argument(p_check_cit)
+    p_check_cit.add_argument(
+        "--cards-csv",
+        default=None,
+        help="Path to card definitions CSV (default: latest myai-*.csv in decks/<deck>/data/).",
+    )
+    p_check_cit.add_argument(
+        "--full",
+        action="store_true",
+        help="Also show the full website ACM citation column alongside the compact card citation.",
+    )
+    p_check_cit.set_defaults(func=cmd_check_citations)
+
+    # 11. export-site
+    p_export = subparsers.add_parser(
+        "export-site",
+        help="Export deck JSON, references.bib, and web assets into the mind-your-ai.github.io repo.",
+    )
+    add_deck_argument(p_export)
+    p_export.add_argument(
+        "--site-dir",
+        default="../mind-your-ai.github.io",
+        help="Path to the companion website repository (default: ../mind-your-ai.github.io).",
+    )
+    p_export.add_argument(
+        "--cards-csv",
+        default=None,
+        help="Path to card definitions CSV (default: latest myai-*.csv in decks/<deck>/data/).",
+    )
+    p_export.add_argument(
+        "--refresh-assets",
+        action="store_true",
+        help="Re-encode all card WebP illustrations even if they already exist in the website repo.",
+    )
+    p_export.set_defaults(func=cmd_export_site)
 
     return parser
 

@@ -21,6 +21,14 @@ run = "uv run myai copy-candidates"
 description = "Render TGC upload assets, Print & Play PDFs, and QA previews into decks/<deck>/render/"
 run = "uv run myai render-cards"
 
+[tasks."check-citations"]
+description = "Validate references.bib against the deck CSV and preview compact & full ACM citations"
+run = "uv run myai check-citations --full"
+
+[tasks."export-site"]
+description = "Export deck JSON, references.bib, and web artwork into ../mind-your-ai.github.io"
+run = "uv run myai export-site"
+
 [tasks.submit]
 description = "Submit missing card artwork at 2K print resolution using Nano Banana 2 (gemini-3.1-flash-image-preview)"
 run = "uv run myai submit --model gemini-3.1-flash-image-preview --image-size 2K"

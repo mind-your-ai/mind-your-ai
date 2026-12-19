@@ -11,8 +11,10 @@ Renders The Game Crafter Tarot cards (2.75" x 4.75" finished; 3.00" x 5.00" with
 from __future__ import annotations
 
 import csv
+import json
 import math
 import re
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,6 +29,15 @@ from rich.progress import (
     TimeElapsedColumn,
 )
 from rich.table import Table
+
+from myai.citations import (
+    BibEntry,
+    load_bibtex,
+    normalize_doi,
+    resolve_card_citation,
+    resolve_full_citation,
+    validate_deck_citations,
+)
 
 console = Console()
 
@@ -530,6 +541,7 @@ def render_concept_card(
     artwork_dir: Path,
     fonts_dir: Path,
     guides: bool = False,
+    citation_text: str | None = None,
 ) -> tuple[Image.Image, list[CardCheckIssue]]:
     """Render a single 900x1500 Tarot concept card front and return `(image, issues)`."""
     issues: list[CardCheckIssue] = []
@@ -544,6 +556,7 @@ def render_concept_card(
     f_sub = ImageFont.truetype(str(fonts_dir / "OldStandardTT-Italic.ttf"), 38)
     f_def = ImageFont.truetype(str(fonts_dir / "OldStandardTT-Regular.ttf"), 46)
     f_cit = ImageFont.truetype(str(fonts_dir / "OldStandardTT-Regular.ttf"), 29)
+    f_cit_it = ImageFont.truetype(str(fonts_dir / "OldStandardTT-Italic.ttf"), 29)
 
     x0 = 84
     max_w = TAROT_W - 2 * x0  # 732 px
@@ -616,7 +629,8 @@ def render_concept_card(
     def_bottom = def_top + len(d_lines) * def_line_h
 
     # Citation (bottom-anchored at fixed margin y=1404, flowing UPWARD; hairline sits 22 px above)
-    c_lines = _wrap_plain(row["citation"], f_cit, max_w)
+    cit_str = citation_text if citation_text is not None else row["citation"]
+    c_lines = _wrap_rich_runs(_parse_italic_markdown(cit_str), f_cit, f_cit_it, max_w)
     if len(c_lines) > 5:
         issues.append(CardCheckIssue(label, f"Citation wrapped to {len(c_lines)} lines (max 5)"))
     cit_line_h = 37
@@ -630,8 +644,7 @@ def render_concept_card(
         )
 
     draw.line([(x0, hairline_y), (TAROT_W - x0, hairline_y)], fill=INK, width=1)
-    for i, ln in enumerate(c_lines):
-        draw.text((x0, cit_top + i * cit_line_h), ln, font=f_cit, fill=INK)
+    _draw_rich_lines(draw, c_lines, x0, cit_top, cit_line_h, f_cit, f_cit_it, INK)
 
     if guides:
         _draw_guides(img)
@@ -1836,6 +1849,14 @@ def render_deck(
     proof_items: list[tuple[str, Path]] = []
     rendered_fronts: list[Path] = []
 
+    bib_path = data_dir / "references.bib"
+    bib_entries: dict[str, BibEntry] | None = None
+    if bib_path.exists():
+        bib_entries = load_bibtex(bib_path)
+        if not only_cards:
+            for c_issue in validate_deck_citations(rows, bib_entries):
+                all_issues.append(CardCheckIssue(c_issue.label, c_issue.message))
+
     with Progress(
         SpinnerColumn(),
         TextColumn("[progress.description]{task.description}"),
@@ -1846,7 +1867,14 @@ def render_deck(
     ) as progress:
         task = progress.add_task(f"Rendering Tarot concept cards ({csv_path.name})", total=len(rows))
         for row in rows:
-            im, issues = render_concept_card(row, artwork_dir=artwork_dir, fonts_dir=fonts_dir, guides=guides)
+            cit_text = resolve_card_citation(row, bib_entries)
+            im, issues = render_concept_card(
+                row,
+                artwork_dir=artwork_dir,
+                fonts_dir=fonts_dir,
+                guides=guides,
+                citation_text=cit_text,
+            )
             all_issues.extend(issues)
             out_path = cards_dir / f"{row['card_number']}-{row['name']}.png"
             im.save(out_path, dpi=DPI)
@@ -1966,6 +1994,12 @@ def render_deck(
     summary.add_column("Output", style="bold")
     summary.add_column("Location / Count", justify="right")
     summary.add_row("Source CSV", csv_path.name)
+    summary.add_row(
+        "Citation source",
+        f"references.bib ({len(bib_entries)} entries, ACM)"
+        if bib_entries is not None
+        else "CSV fallback (no references.bib)",
+    )
     summary.add_row("TGC concept cards (900×1500 @ 300 dpi)", f"tgc/cards/ ({len(rows)})")
     summary.add_row("TGC special cards (2 double-sided)", f"tgc/cards/ ({special_count} faces)")
     summary.add_row("TGC shared card back", "tgc/card-back.png" if back_path else "skipped")
@@ -1989,3 +2023,145 @@ def render_deck(
         console.print(f"  [yellow]WARN[/yellow] {issue.card_label}: {issue.message}")
 
     return len(rows)
+
+
+def export_site_deck(
+    deck_root: Path,
+    site_dir: Path,
+    cards_csv: Path | None = None,
+    refresh_assets: bool = False,
+) -> Path:
+    """Export deck JSON, `references.bib`, and optional WebP artwork into `mind-your-ai.github.io`."""
+    data_dir = deck_root / "data"
+    artwork_dir = deck_root / "artwork"
+    csv_path = cards_csv or find_latest_cards_csv(data_dir)
+    special_yaml = data_dir / "special-cards.yaml"
+    bib_path = data_dir / "references.bib"
+
+    with csv_path.open("r", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+
+    deck_meta: dict[str, str] = {}
+    special_cards: dict[str, dict] = {}
+    if special_yaml.exists():
+        deck_meta, special_cards = parse_special_cards_yaml(special_yaml)
+
+    slug = deck_meta.get("slug", deck_root.name)
+    revision = deck_meta.get("revision", "")
+    # Short asset namespace: `vol1-cognitive-agency` -> `vol1` (falls back to full slug)
+    art_namespace = slug.split("-", 1)[0] if re.match(r"^vol\d+-", slug) else slug
+
+    bib_entries: dict[str, BibEntry] | None = load_bibtex(bib_path) if bib_path.exists() else None
+    if bib_entries is not None:
+        for issue in validate_deck_citations(rows, bib_entries):
+            console.print(f"  [yellow]WARN[/yellow] {issue.label}: {issue.message}")
+
+    out_data_dir = site_dir / "data"
+    out_art_dir = site_dir / "assets" / "cards" / art_namespace
+    out_data_dir.mkdir(parents=True, exist_ok=True)
+    out_art_dir.mkdir(parents=True, exist_ok=True)
+
+    bib_rel = ""
+    if bib_path.exists():
+        bib_rel = f"data/{slug}.bib"
+        shutil.copy2(bib_path, site_dir / bib_rel)
+
+    cards_out: list[dict] = []
+    categories_seen: dict[str, dict] = {}
+
+    for row in rows:
+        card_slug = row["name"].strip()
+        webp_rel = f"assets/cards/{art_namespace}/{card_slug}.webp"
+        webp_path = site_dir / webp_rel
+        art_w, art_h = 750, 500
+        if refresh_assets or not webp_path.exists():
+            art_src = _resolve_art_path(artwork_dir, row)
+            if art_src is not None:
+                im = Image.open(art_src).convert("RGB")
+                im.thumbnail((750, 500), Image.Resampling.LANCZOS)
+                im.save(webp_path, "WEBP", quality=85, method=6)
+                art_w, art_h = im.width, im.height
+        elif webp_path.exists():
+            with Image.open(webp_path) as existing:
+                art_w, art_h = existing.size
+
+        cat = row["category"].strip()
+        cat_color = row["category_color"].strip()
+        if cat not in categories_seen:
+            categories_seen[cat] = {"name": cat, "color": cat_color, "count": 0}
+        categories_seen[cat]["count"] += 1
+
+        cit_key = (row.get("citation_key") or "").strip()
+        bib_entry = bib_entries.get(cit_key) if (bib_entries and cit_key) else None
+        doi = normalize_doi(row.get("doi") or "") or (bib_entry.doi if bib_entry else "")
+        doi_url = f"https://doi.org/{doi}" if doi else ""
+        free_url = (row.get("free_pdf_or_page") or "").strip()
+
+        full_cit, raw_bib = resolve_full_citation(row, bib_entries)
+        card_cit = resolve_card_citation(row, bib_entries)
+
+        cards_out.append(
+            {
+                "number": row["card_number"].strip(),
+                "slug": card_slug,
+                "term": row["term"].strip(),
+                "subtitle": row["subtitle"].strip(),
+                "category": cat,
+                "category_color": cat_color,
+                "definition": row["definition"].strip(),
+                "citation_key": cit_key,
+                "citation": full_cit,
+                "citation_card": card_cit,
+                "bibtex": raw_bib,
+                "citation_status": row["citation_status"].strip(),
+                "doi": doi,
+                "doi_url": doi_url,
+                "free_url": free_url,
+                "art": webp_rel,
+                "art_width": art_w,
+                "art_height": art_h,
+            }
+        )
+
+    # Resolve `{revision}` inside exported special card footers
+    exported_specials: dict[str, dict] = {}
+    for cid, cdef in special_cards.items():
+        copied = dict(cdef)
+        for side_key in ("front", "back"):
+            if side_key in copied:
+                side_copy = dict(copied[side_key])
+                if "footer" in side_copy:
+                    side_copy["footer"] = _format_revision(side_copy["footer"], revision)
+                copied[side_key] = side_copy
+        exported_specials[cid] = copied
+
+    payload = {
+        "deck": {
+            "slug": slug,
+            "series": deck_meta.get("series", "Mind Your AI"),
+            "title": deck_meta.get("title", deck_root.name.replace("-", " ").title()),
+            "subtitle": deck_meta.get("subtitle", ""),
+            "revision": revision,
+            "citation_style": "ACM" if bib_entries is not None else "CSV",
+            "bib_file": bib_rel,
+            "concept_count": len(cards_out),
+            "total_count": len(cards_out) + len(exported_specials),
+            "shop_url": "https://www.thegamecrafter.com/games/mind-your-ai-cognitive-agency",
+            "repo_url": "https://github.com/mind-your-ai/mind-your-ai",
+            "releases_url": "https://github.com/mind-your-ai/mind-your-ai/releases",
+        },
+        "categories": list(categories_seen.values()),
+        "cards": cards_out,
+        "special_cards": exported_specials,
+    }
+
+    json_path = out_data_dir / f"{slug}.json"
+    json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    console.print(
+        f"[green]Exported[/green] {json_path} ({len(cards_out)} cards, "
+        f"{'ACM from references.bib' if bib_entries is not None else 'CSV fallback'})"
+    )
+    if bib_rel:
+        console.print(f"[green]Copied[/green]   {site_dir / bib_rel}")
+    return json_path
